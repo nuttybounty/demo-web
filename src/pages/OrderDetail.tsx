@@ -63,11 +63,11 @@ export default function OrderDetail() {
           )}
           <div className="field">
             <span className="label">Amount</span>
-            <span className="value">{order.amount} {order.coinCode.toUpperCase()}</span>
+            <span className="value">{order.amount} {order.tokenSymbol.toUpperCase()}</span>
           </div>
           <div className="field">
             <span className="label">Chain</span>
-            <span className="value">{order.chainCode}</span>
+            <span className="value">{order.blockChain}</span>
           </div>
           {order.payTxId && (
             <div className="field">
@@ -82,8 +82,8 @@ export default function OrderDetail() {
         <div className="payment-section">
           <div className="payment-box">
             <p>
-              Transfer <strong>{order.amount} {order.coinCode.toUpperCase()}</strong> on{' '}
-              <strong>{order.chainCode}</strong> to:
+              Transfer <strong>{order.amount} {order.tokenSymbol.toUpperCase()}</strong> on{' '}
+              <strong>{order.blockChain}</strong> to:
             </p>
             {order.receiptAddress && (
               <div className="address-box">{order.receiptAddress}</div>

@@ -20,7 +20,7 @@ export default function PaymentResult() {
     }
   }, [merchantOrderId])
 
-  const displayAmount = order ? `${order.amount} ${order.coinCode.toUpperCase()}` : ''
+  const displayAmount = order ? `${order.amount} ${order.tokenSymbol.toUpperCase()}` : ''
 
   return (
     <div className="order-page-wrapper">

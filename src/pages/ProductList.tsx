@@ -4,13 +4,12 @@ import { fetchProducts, fetchChains, createOrder, type Product, type ChainCoin }
 
 type Cart = Record<number, number>
 
-// chainCode/coinCode → logo 映射（label 从后端获取）
+// blockChain → logo 映射（label 从后端获取）
 const CHAIN_LOGO: Record<string, string> = {
-  'erc20': '/images/eth.png',
-  'eth-erc20': '/images/eth.png',
-  'polygon-erc20': '/images/polygon.png',
-  'bsc-erc20': '/images/bsc.png',
-  'trc20': '/images/tron.png',
+  'ETH': '/images/eth.png',
+  'POLYGON': '/images/polygon.png',
+  'BSC': '/images/bsc.png',
+  'TRON': '/images/tron.png',
 }
 
 const COIN_LOGO: Record<string, string> = {
@@ -35,8 +34,8 @@ export default function ProductList() {
         setChainCoins(chains)
         // 默认选中第一个链和第一个币种
         if (chains.length > 0) {
-          setSelectedChain(chains[0].chain_code)
-          setSelectedCoin(chains[0].coin_code)
+          setSelectedChain(chains[0].block_chain)
+          setSelectedCoin(chains[0].token_symbol)
         }
       })
       .catch(() => {
@@ -47,17 +46,17 @@ export default function ProductList() {
   }, [])
 
   // 从 chainCoins 提取去重的链和币种列表
-  const uniqueChains = Array.from(new Map(chainCoins.map(c => [c.chain_code, c])).values())
+  const uniqueChains = Array.from(new Map(chainCoins.map(c => [c.block_chain, c])).values())
   const availableCoins = chainCoins
-    .filter(c => c.chain_code === selectedChain)
-    .filter((c, i, arr) => arr.findIndex(x => x.coin_code === c.coin_code) === i)
+    .filter(c => c.block_chain === selectedChain)
+    .filter((c, i, arr) => arr.findIndex(x => x.token_symbol === c.token_symbol) === i)
 
   // 切换链时，如果当前币种在新链上不可用，自动选第一个
-  const handleChainChange = (chainCode: string) => {
-    setSelectedChain(chainCode)
-    const coinsOnChain = chainCoins.filter(c => c.chain_code === chainCode)
-    if (coinsOnChain.length > 0 && !coinsOnChain.some(c => c.coin_code === selectedCoin)) {
-      setSelectedCoin(coinsOnChain[0].coin_code)
+  const handleChainChange = (blockChain: string) => {
+    setSelectedChain(blockChain)
+    const coinsOnChain = chainCoins.filter(c => c.block_chain === blockChain)
+    if (coinsOnChain.length > 0 && !coinsOnChain.some(c => c.token_symbol === selectedCoin)) {
+      setSelectedCoin(coinsOnChain[0].token_symbol)
     }
   }
 
@@ -102,7 +101,7 @@ export default function ProductList() {
 
   if (loading) return <div className="loading">Loading</div>
 
-  const selectedCoinInfo = chainCoins.find(c => c.chain_code === selectedChain && c.coin_code === selectedCoin)
+  const selectedCoinInfo = chainCoins.find(c => c.block_chain === selectedChain && c.token_symbol === selectedCoin)
   const coinLabel = selectedCoinInfo?.coin_label || selectedCoin.toUpperCase()
 
   return (
@@ -159,12 +158,12 @@ export default function ProductList() {
             <div className="checkout-selectors">
               <div className="selector-row">
                 {uniqueChains.map((c) => {
-                  const logo = CHAIN_LOGO[c.chain_code] || ''
+                  const logo = CHAIN_LOGO[c.block_chain] || ''
                   return (
                     <button
-                      key={c.chain_code}
-                      className={`selector-chip${selectedChain === c.chain_code ? ' active' : ''}`}
-                      onClick={() => handleChainChange(c.chain_code)}
+                      key={c.block_chain}
+                      className={`selector-chip${selectedChain === c.block_chain ? ' active' : ''}`}
+                      onClick={() => handleChainChange(c.block_chain)}
                     >
                       {logo && <img src={logo} alt={c.chain_label} />}
                       {c.chain_label}
@@ -174,12 +173,12 @@ export default function ProductList() {
               </div>
               <div className="selector-row">
                 {availableCoins.map((c) => {
-                  const logo = COIN_LOGO[c.coin_code] || ''
+                  const logo = COIN_LOGO[c.token_symbol] || ''
                   return (
                     <button
-                      key={c.coin_code}
-                      className={`selector-chip${selectedCoin === c.coin_code ? ' active' : ''}`}
-                      onClick={() => setSelectedCoin(c.coin_code)}
+                      key={c.token_symbol}
+                      className={`selector-chip${selectedCoin === c.token_symbol ? ' active' : ''}`}
+                      onClick={() => setSelectedCoin(c.token_symbol)}
                     >
                       {logo && <img src={logo} alt={c.coin_label} />}
                       {c.coin_label}

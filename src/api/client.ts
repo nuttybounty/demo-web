@@ -5,8 +5,8 @@ export interface Product {
   name: string
   description: string
   price: string
-  chainCode: string
-  coinCode: string
+  blockChain: string
+  tokenSymbol: string
   imageUrl: string
 }
 
@@ -15,8 +15,8 @@ export interface Order {
   orderNo: string
   productId: number
   amount: string
-  chainCode: string
-  coinCode: string
+  blockChain: string
+  tokenSymbol: string
   payOrderId: string
   accessSign: string
   receiptAddress: string
@@ -38,8 +38,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export interface ChainCoin {
-  chain_code: string
-  coin_code: string
+  block_chain: string
+  token_symbol: string
   chain_label: string
   coin_label: string
   contract_address: string
@@ -54,10 +54,10 @@ export async function fetchChains(): Promise<ChainCoin[]> {
   return request('/chains')
 }
 
-export async function createOrder(productId: number, chainCode: string, coinCode: string): Promise<Order> {
+export async function createOrder(productId: number, blockChain: string, tokenSymbol: string): Promise<Order> {
   return request('/orders', {
     method: 'POST',
-    body: JSON.stringify({ productId, chainCode, coinCode }),
+    body: JSON.stringify({ productId, blockChain, tokenSymbol }),
   })
 }
 
