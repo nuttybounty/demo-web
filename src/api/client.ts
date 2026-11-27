@@ -54,10 +54,32 @@ export async function fetchChains(): Promise<ChainCoin[]> {
   return request('/chains')
 }
 
-export async function createOrder(productId: number, blockChain: string, tokenSymbol: string): Promise<Order> {
+/** HashNut 为商户配置的支付页（v4.1）。checkoutPage 是下单时传的代码 */
+export interface CheckoutPage {
+  checkoutPage: string
+  name: string
+  isDefault: boolean
+}
+
+/** 该链商户可用的支付页；未配置时为空数组 */
+export async function fetchCheckoutPages(blockChain: string): Promise<CheckoutPage[]> {
+  const pages = await request<CheckoutPage[] | null>(`/checkout-pages?blockChain=${encodeURIComponent(blockChain)}`)
+  return pages ?? []
+}
+
+/**
+ * 创建订单。checkoutPage 可选：不传则使用商户默认支付页（再无则为 HashNut 内置数字货币页）。
+ * 返回的 payUrl 指向 HashNut 支付页，直接跳转即可。
+ */
+export async function createOrder(
+  productId: number,
+  blockChain: string,
+  tokenSymbol: string,
+  checkoutPage?: string,
+): Promise<Order> {
   return request('/orders', {
     method: 'POST',
-    body: JSON.stringify({ productId, blockChain, tokenSymbol }),
+    body: JSON.stringify({ productId, blockChain, tokenSymbol, ...(checkoutPage ? { checkoutPage } : {}) }),
   })
 }
 

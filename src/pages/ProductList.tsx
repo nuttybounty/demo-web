@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchProducts, fetchChains, createOrder, type Product, type ChainCoin } from '../api/client'
+import { fetchProducts, fetchChains, fetchCheckoutPages, createOrder, type Product, type ChainCoin, type CheckoutPage } from '../api/client'
 
 type Cart = Record<number, number>
 
@@ -17,6 +17,10 @@ const COIN_LOGO: Record<string, string> = {
   'usdc': '/images/usdc.png',
 }
 
+// 商户配置了支付页、但没有设默认页时，不传 checkoutPage 会落到 HashNut 内置的数字货币页。
+// 用空代码表示这个选项，下单时不传 checkoutPage。
+const BUILTIN_CRYPTO_PAGE: CheckoutPage = { checkoutPage: '', name: 'Crypto (HashNut)', isDefault: true }
+
 export default function ProductList() {
   const [products, setProducts] = useState<Product[]>([])
   const [chainCoins, setChainCoins] = useState<ChainCoin[]>([])
@@ -25,7 +29,27 @@ export default function ProductList() {
   const [selectedChain, setSelectedChain] = useState('')
   const [selectedCoin, setSelectedCoin] = useState('')
   const [paying, setPaying] = useState(false)
+  // 支付页选项（v4.1）：为空时不显示选择行，下单走商户默认页
+  const [pageOptions, setPageOptions] = useState<CheckoutPage[]>([])
+  const [selectedPage, setSelectedPage] = useState('')
   const navigate = useNavigate()
+
+  // 支付页按链配置（每条链一个 API Key），切换链时重新拉取
+  useEffect(() => {
+    if (!selectedChain) return
+    let alive = true
+    fetchCheckoutPages(selectedChain)
+      .catch(() => [] as CheckoutPage[]) // 查询失败不影响下单，只是不显示选择
+      .then((pages) => {
+        if (!alive) return
+        const options = pages.length === 0
+          ? []
+          : pages.some((p) => p.isDefault) ? pages : [BUILTIN_CRYPTO_PAGE, ...pages]
+        setPageOptions(options)
+        setSelectedPage(options.find((p) => p.isDefault)?.checkoutPage ?? '')
+      })
+    return () => { alive = false }
+  }, [selectedChain])
 
   useEffect(() => {
     Promise.all([fetchProducts(), fetchChains()])
@@ -86,14 +110,14 @@ export default function ProductList() {
     const productId = parseInt(entry[0])
     setPaying(true)
     try {
-      const order = await createOrder(productId, selectedChain, selectedCoin)
+      const order = await createOrder(productId, selectedChain, selectedCoin, selectedPage || undefined)
       if (order.payUrl) {
         window.location.href = order.payUrl
       } else {
         navigate(`/order/${order.orderNo}`)
       }
-    } catch (e: any) {
-      alert('Failed to create order: ' + e.message)
+    } catch (e) {
+      alert('Failed to create order: ' + (e instanceof Error ? e.message : String(e)))
     } finally {
       setPaying(false)
     }
@@ -186,6 +210,19 @@ export default function ProductList() {
                   )
                 })}
               </div>
+              {pageOptions.length > 0 && (
+                <div className="selector-row">
+                  {pageOptions.map((p) => (
+                    <button
+                      key={p.checkoutPage || 'builtin'}
+                      className={`selector-chip${selectedPage === p.checkoutPage ? ' active' : ''}`}
+                      onClick={() => setSelectedPage(p.checkoutPage)}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <button
@@ -193,7 +230,7 @@ export default function ProductList() {
             disabled={totalAmount === 0 || paying || !selectedChain || !selectedCoin}
             onClick={handlePay}
           >
-            {paying ? 'Processing...' : 'Pay with Crypto'}
+            {paying ? 'Processing...' : pageOptions.length > 0 ? 'Pay' : 'Pay with Crypto'}
           </button>
         </div>
       </div>
